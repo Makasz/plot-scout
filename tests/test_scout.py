@@ -31,6 +31,13 @@ def listing(scout: Scout, price: int = 330_000, **changes: object) -> int:
     return scout.record_listing(**{**fields, **changes})  # type: ignore[arg-type]
 
 
+def confirmed(scout: Scout, *args: int, **changes: object) -> int:
+    """A listing whose price and facts the buyer has checked."""
+    plot = listing(scout, *args, **changes)
+    scout.confirm(plot, scout.terms(plot))
+    return plot
+
+
 # -- Negotiation ---------------------------------------------------------------------------
 
 
@@ -90,7 +97,7 @@ def test_amounts_are_recognised_however_they_are_written(text, expected):
 
 def test_offer_must_be_the_advised_one_and_appear_in_the_text():
     scout = scout_with(SALES)
-    plot = listing(scout)
+    plot = confirmed(scout)
     offer = scout.advise(plot).offer
     assert offer is not None
     scout.draft(plot, f"Dzień dobry, proponuję {offer} zł.", offer)
@@ -102,7 +109,7 @@ def test_offer_must_be_the_advised_one_and_appear_in_the_text():
 
 def test_message_cannot_name_other_amounts_but_may_quote_the_seller():
     scout = scout_with(SALES)
-    plot = listing(scout)
+    plot = confirmed(scout)
     with pytest.raises(MessageRefused):
         scout.draft(plot, "Mam budżet 400 tys. zł. Czy cena jest do negocjacji?")
     scout.draft(plot, "Czy cena 330 000 zł jest do negocjacji?")
@@ -110,7 +117,7 @@ def test_message_cannot_name_other_amounts_but_may_quote_the_seller():
 
 def test_rules_are_checked_again_at_approval():
     scout = scout_with(SALES)
-    plot = listing(scout)
+    plot = confirmed(scout)
     offer = scout.advise(plot).offer
     draft = scout.draft(plot, f"Proponuję {offer} zł.", offer)
     scout.store.budget = 250_000
@@ -208,7 +215,7 @@ def test_agent_is_told_why_a_draft_was_refused():
 
 def test_agent_never_sees_the_budget():
     scout = scout_with(SALES, budget=387_654)
-    plot = listing(scout)
+    plot = confirmed(scout)
     scout.draft(plot, "Dzień dobry, czy działka jest dostępna?")
     for tool in ("report", "advise", "conversation"):
         assert "387" not in call(scout, tool, listing_id=plot)
@@ -217,12 +224,15 @@ def test_agent_never_sees_the_budget():
 
 def test_agent_records_a_counter_offer_and_gets_the_next_move():
     scout = scout_with(SALES)
-    plot = listing(scout)
+    plot = confirmed(scout)
     offer = scout.advise(plot).offer
     draft = scout.draft(plot, f"Proponuję {offer} zł.", offer)
     scout.approve(draft)
     scout.store.set_status(draft, "approved", "sent")
     answer = call(scout, "record_reply", listing_id=plot, body="320", counter_offer_pln=320_000)
+    assert "plot-scout confirm" in answer
+    scout.confirm(plot, scout.terms(plot))
+    answer = call(scout, "advise", listing_id=plot)
     advice = scout.advise(plot)
     assert advice.offer is not None and offer is not None and offer < advice.offer < 320_000
     assert json.dumps(advice.offer) in answer

@@ -24,6 +24,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("budget", help="set your maximum price").add_argument("amount", type=int)
     commands.add_parser("shortlist", help="rank saved listings")
     commands.add_parser("report", help="show one listing").add_argument("id", type=int)
+    commands.add_parser("confirm", help="check a seller's price").add_argument("id", type=int)
     commands.add_parser("drafts", help="show messages waiting for approval")
     commands.add_parser("approve", help="approve a draft").add_argument("id", type=int)
     commands.add_parser("serve", help="start the MCP server for an AI agent")
@@ -47,6 +48,8 @@ def main(arguments: list[str] | None = None) -> int:
                 if message.status not in ("draft", "approved"):
                     continue
                 print(f"[{message.id}] listing {message.listing_id}\n{message.body}\n")
+        case "confirm":
+            return _confirm(scout, options.id)
         case "approve":
             return _approve(scout, options.id)
         case "serve":
@@ -79,6 +82,21 @@ def _backtest(scout: Scout) -> None:
         print(f"  commune median error  {result.baseline_error:.1%}")
         print(f"  within 20%            {result.within_20_percent:.0%}")
         print(f"  price inside range    {result.inside_range:.0%}")
+
+
+def _confirm(scout: Scout, listing_id: int) -> int:
+    if not sys.stdin.isatty():
+        print("Confirming needs a person at a terminal.", file=sys.stderr)
+        return 1
+    terms = scout.terms(listing_id)
+    listing = scout.store.listing(listing_id)
+    print(f"{listing.title}\n{listing.url}\n")
+    print(f"Seller's price: {terms.price:,} zł")
+    print(f"Area: {terms.area_m2:,.0f} m², zone: {terms.zone}, parcel: {terms.parcel_id}\n")
+    if input("Type yes if this matches what the seller told you: ").strip() != "yes":
+        return 1
+    scout.confirm(listing_id, terms)
+    return 0
 
 
 def _approve(scout: Scout, message_id: int) -> int:

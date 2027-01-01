@@ -7,7 +7,7 @@
 - The agent is never told the buyer's budget. It receives the next allowed offer and a reason that doesn't mention the budget.
 - Offers come from fixed rules, tested across a wide range of asking prices and budgets.
 - The server has no tool to approve or send. Approval happens in the buyer's terminal.
-- Every money amount in a draft must be the allowed offer or a price the seller named.
+- Every money amount in a draft must be the allowed offer or a seller's price that the buyer confirmed. See [decision 3](0003-confirmed-prices.md).
 
 **Consequences**
 

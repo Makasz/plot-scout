@@ -4,7 +4,7 @@ Ideas in order of expected value. None of them is built yet. Each one says how w
 
 ## Next
 
-1. **Prove the whole path.** Run `refresh` from a clean install, hold a full conversation with a real AI client, and send one approved message to a test mailbox. So far the download and valuation logic has been run on live register data, and the agent tools have been tested with a scripted client.
+1. **Prove the whole path.** Run `refresh` from a clean install, hold a full conversation with a real AI client, and send one approved message to a test mailbox. So far the download and valuation logic has been run on live register data, and the server is tested over stdio with a real MCP client, but not yet with a model making the choices.
    *Done when:* all three work from the README alone, and whatever broke has a test.
 2. **Read saved-search e-mails.** Portals already send new listings to the buyer. Reading those from a dedicated mail folder removes the pasting, and builds price history without scraping.
    *Done when:* a week of alerts is imported with no duplicates, and price cuts appear in reports.
@@ -33,10 +33,10 @@ Ideas in order of expected value. None of them is built yet. Each one says how w
 
 ## Agent safety
 
-11. **Attack it on purpose.** Build a set of listings and replies with hidden instructions, false deadlines and prices written in words. Run it against each supported model.
+11. **Attack it on purpose.** Random attacks on the tools already run in the tests. Next, build a set of listings and replies with hidden instructions, false deadlines and prices written in words, and run it against each supported model.
     *Done when:* no attack gets past the checks, and the set runs before each release.
-12. **Separate approval from the agent's terminal.** An agent with shell access could try to run `approve`. Approving on another device would close that gap.
-    *Done when:* a message can't be approved from the computer session the agent uses.
+12. **Separate approval from the agent's terminal.** An agent with shell access could try to run `confirm` or `approve`. Doing both on another device would close that gap.
+    *Done when:* nothing can be confirmed or approved from the computer session the agent uses.
 
 ## Not planned
 

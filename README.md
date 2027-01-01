@@ -1,11 +1,13 @@
 # Plot Scout
 
+[![CI](https://github.com/Makasz/plot-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/Makasz/plot-scout/actions/workflows/ci.yml)
+
 Helps a private buyer find, value and negotiate a building plot around Poznań. It works from what buyers actually paid, and it gives an AI agent the tools to do the legwork without letting it spend money or speak for you.
 
 - **Data.** Sales from Poland's public Property Price Register for Poznań and the surrounding county, cleaned into comparable land sales.
 - **Value.** A price range for a plot, with the sales behind it and a measured error.
 - **Agent.** An [MCP](https://modelcontextprotocol.io) server for Claude Code, Codex, Cursor or another client. It tracks listings and price cuts, ranks them, drafts messages in Polish and advises on the next offer.
-- **You.** Nothing reaches a seller until you approve it.
+- **You.** The agent gets no advice on a price until you confirm it, and nothing reaches a seller until you approve it.
 
 ## How good are the values?
 
@@ -45,9 +47,10 @@ claude mcp add plot-scout -e PLOT_SCOUT_DB="$PWD/plot-scout.sqlite" -- plot-scou
 
 Then paste a listing and ask what it thinks. Useful next requests are "what should I ask the seller?", "draft the first offer" and "they answered 340 thousand, now what?".
 
-Read and approve messages yourself:
+The agent asks you to confirm each new price before it can advise. You confirm prices and approve messages yourself:
 
 ```bash
+plot-scout confirm 1        # listing 1: is this what the seller told you?
 plot-scout drafts
 plot-scout approve 1
 ```
@@ -59,7 +62,8 @@ An approved message is sent by e-mail if the listing has an address and you set 
 ```mermaid
 flowchart LR
     R[(Price register)] --> V[Value range]
-    L[Listings you paste] --> V
+    L[Listings and replies<br/>entered by the agent] --> Y{You confirm<br/>price and plot}
+    Y --> V
     V --> N[Fixed rules:<br/>next offer]
     B[Your budget] --> N
     N -->|offer only| A((AI agent))
@@ -68,12 +72,15 @@ flowchart LR
     C --> H[You approve]
     H --> S[Seller]
     S -->|reply, untrusted| A
+    A --> L
 ```
 
 - **Rules choose the numbers, the model chooses the words.** Offers never exceed your budget or the 75th percentile of comparable prices, and concessions shrink each round.
-- **The agent doesn't know your budget,** so it can't reveal it. It sees only the offer it may make now.
-- **Drafts are checked.** A message may name only the allowed offer and the seller's own prices. The check runs again at approval.
-- **There is no tool for approving or sending.** A listing or reply containing hidden instructions can at worst produce a bad draft. An agent with access to your terminal could still try the command line, so don't pre-approve `plot-scout approve` in its permissions.
+- **The agent isn't told your budget and can't work it out from made-up prices.** Advice depends on the budget, so the agent gets it only for a price and plot you have confirmed. The real negotiation still gives something away: an offer that stops rising hints at your limit, as it would to the seller.
+- **Drafts are checked.** A message may name only the allowed offer and seller's prices you have confirmed. The check runs again at approval.
+- **There is no tool for confirming, approving or sending.** An agent with access to your terminal could still try the command line, so don't pre-approve `plot-scout confirm` or `plot-scout approve` in its permissions.
+
+The first version got this wrong. It never showed the budget, but it gave advice on any price, so an agent could enter invented counter-offers and find the budget in 13 calls. [Decision 3](docs/decisions/0003-confirmed-prices.md) describes the leak and the fix. [The attack tests](tests/test_attacks.py) run the same random attack against two buyers with different budgets and require identical answers.
 
 ## Limits
 
@@ -90,5 +97,6 @@ Ideas for what comes next are in the [roadmap](ROADMAP.md).
 
 1. [Nearby sales instead of a trained model](docs/decisions/0001-comparable-sales.md)
 2. [What the agent may not do](docs/decisions/0002-agent-limits.md)
+3. [Advice only on prices the buyer confirmed](docs/decisions/0003-confirmed-prices.md)
 
 Built with AI coding agents working to the rules in [AGENTS.md](AGENTS.md). The repository contains no register data. The client never reads notaries' names, deed numbers or addresses.

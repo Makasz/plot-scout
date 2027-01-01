@@ -3,6 +3,7 @@
 ## Rules that must hold
 
 - The agent's tools never reveal the budget, approve a message or send one.
+- Nothing the agent can enter changes an answer that depends on the budget, unless the buyer confirmed it.
 - No offer exceeds the budget or the 75th percentile of comparable prices.
 - An incomplete download never replaces existing data.
 - A valuation uses only sales made before its date.
