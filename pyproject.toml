@@ -37,4 +37,4 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
 strict = true
-files = ["src"]
+files = ["src", "scripts"]

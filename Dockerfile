@@ -1,5 +1,5 @@
-# The same job as .github/workflows/publish.yml, for any cloud that can run a container on a
-# schedule. Mount the folder or bucket that your static host serves at /site.
+# The same download as scripts/release.py, for a cloud that can run a container on a schedule.
+# Mount the folder or bucket that your static host serves at /site.
 FROM python:3.13-slim
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./

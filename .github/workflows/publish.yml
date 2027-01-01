@@ -1,10 +1,11 @@
 name: Publish
-# Downloads the register, keeps a copy on the "data" release and updates the public page.
-# If any step fails, the page and the stored data stay as they were.
+# Puts the page and the newest stored data on GitHub Pages. The data comes from
+# scripts/release.py, because the register doesn't answer GitHub's servers.
 on:
-  schedule:
-    - cron: "17 4 * * 1" # Mondays, early morning in Poland
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/plot_scout/site/**"]
 
 permissions:
   contents: read
@@ -12,65 +13,28 @@ permissions:
 concurrency:
   group: publish
 
-env:
-  GH_TOKEN: ${{ github.token }}
-  GH_REPO: ${{ github.repository }}
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: pip install .
-      - name: Fetch the last published sales to compare with
-        run: |
-          releases=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
-          if grep -qx data <<<"$releases"; then
-            gh release download data --pattern sales.json --dir site/data
-          fi
-      - run: plot-scout refresh
-      - run: plot-scout publish site
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - uses: actions/upload-artifact@v4
-        with:
-          name: data
-          path: site/data
-          retention-days: 7
-
-  store:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: data
-      - run: |
-          releases=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
-          if ! grep -qx data <<<"$releases"; then
-            gh release create data --latest=false --title "Register data" \
-              --notes "Land sales around Poznań, cleaned from Rejestr Cen Nieruchomości (geoportal.gov.pl). One file per download. sales.json is the newest."
-          fi
-          snapshot="sales-$(jq -r .read_on sales.json).json.gz"
-          gzip -9 -c sales.json > "$snapshot"
-          gh release upload data "$snapshot" sales.json --clobber
-
   deploy:
-    needs: store
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Add the stored data to the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/data
+          gh release download data --pattern sales.json --pattern status.json --dir site/data
+          test -s site/data/sales.json && test -s site/data/status.json
+          cp src/plot_scout/site/* site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: pages
         uses: actions/deploy-pages@v4
