@@ -10,6 +10,8 @@
 
 **Decision.** `plot-scout publish` writes a folder with the page, the cleaned sales and the measured accuracy. Any static host can serve it. The valuation is small enough to write twice, and a test runs both versions on the same plots and requires equal answers.
 
+The download runs on a computer in Poland and the hosting on GitHub, because the register doesn't answer GitHub's servers. Routing around that through a proxy was ruled out. A self-hosted runner was too: on a public repository, a stranger's pull request could run code on that computer.
+
 Each download is also kept as a dated file on a GitHub Release. Git would keep every version in every clone, and Pages only keeps the last one.
 
 Parcel numbers are left out and positions are rounded to 100 m. The register is public, but a parcel number next to a price points to one family's home, and the valuation doesn't need it. The accuracy on the page is measured on the rounded data.

@@ -60,13 +60,13 @@ An approved message is sent by e-mail if the listing has an address and you set 
 
 ## Public service
 
-[`publish.yml`](.github/workflows/publish.yml) runs every Monday on GitHub's free runners:
+Free to run. The register doesn't answer GitHub's servers, so a computer in Poland does the weekly download with [`release.py`](scripts/release.py), and GitHub stores and serves the result:
 
 ```mermaid
 flowchart LR
-    R[(Price register)] -->|refresh| C[Clean and check]
+    R[(Price register)] -->|weekly| C[Home computer:<br/>clean and check]
     C -->|one file per download| S[(GitHub Release)]
-    C -->|publish| P[GitHub Pages]
+    S -->|GitHub Actions| P[GitHub Pages]
     P --> W[Page: value a plot]
     P --> J[JSON for other programs]
 ```
