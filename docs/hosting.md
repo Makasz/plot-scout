@@ -1,6 +1,6 @@
 # Hosting the public service
 
-The page isn't online yet. This is how it will run.
+The page is at [makasz.github.io/plot-scout](https://makasz.github.io/plot-scout/). This is how it runs.
 
 The work is split in two, because the price register doesn't answer GitHub's servers: the first run there timed out on every attempt. It answers a home connection in Poland. Whether it refuses foreign addresses or data centres isn't known.
 

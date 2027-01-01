@@ -6,7 +6,7 @@
 
 When you buy a building plot, you see asking prices. What buyers actually paid is in a public register, but it's hard to read and easy to misread. Plot Scout downloads the official records for Poznań, Poland, and the surrounding county, cleans them, and compares a plot with similar ones sold nearby. An AI assistant can then track listings, prepare questions and draft messages to the seller. You approve every message before it goes out.
 
-It's a working personal project by Mikołaj Leśny. It runs on your own computer today. A public web page is built but [not online yet](#project-status).
+**[Try the price comparison in your browser](https://makasz.github.io/plot-scout/).** The negotiation part runs on your own computer. It's a working personal project by Mikołaj Leśny.
 
 ## What it does
 
@@ -95,7 +95,7 @@ An approved message is sent by e-mail if the listing has an address and you set 
 |---|---|
 | Downloading and cleaning sales, price ranges, accuracy test | Works, and has been run on the live register |
 | Assistant tools, negotiation rules, approval | Built and tested automatically, but not yet through a full conversation with a real AI model |
-| Public web page | Built, not online yet |
+| [Public web page](https://makasz.github.io/plot-scout/) | Online. Updated by hand, and it shows when its data was read |
 | Area | Poznań and the surrounding county, building plots only |
 
 You supply the plot's zoning from the local plan; the tool asks when it's missing. The [roadmap](ROADMAP.md) says what comes next, and how we'd know it worked.
@@ -103,7 +103,7 @@ You supply the plot's zoning from the local plan; the tool asks when it's missin
 ## Data, privacy and legal
 
 - **Source of sale prices:** Rejestr Cen Nieruchomości (Property Price Register), [geoportal.gov.pl](https://www.geoportal.gov.pl/pl/dane/rejestr-cen-nieruchomosci-rcn/), processed by Plot Scout. This isn't an official service, and the offices that run the register don't endorse it.
-- **No sale data in this repository.** The program discards notaries' names, deed numbers and addresses when it reads the register.
+- **No sale data in the code.** The public page shows the last three years of sales without parcel numbers, with positions rounded to 100 m. Its [privacy notice](https://makasz.github.io/plot-scout/privacy.html) explains how to object. The program discards notaries' names, deed numbers and addresses when it reads the register.
 - **No scraping of listing sites.** You paste in the listings you're interested in.
 - **Your data.** Your budget, listings and messages are stored on your computer. What you paste or ask is also seen by the AI provider you connect.
 - **Not advice.** Before you sign or pay anything, consult a notary and, if you need a valuation, a licensed appraiser.
