@@ -84,6 +84,8 @@ flowchart LR
 - **The test is slightly generous.** It uses sale dates, while sales reach the register some weeks later.
 - Before signing anything, have a notary check the land and mortgage register, road access and any farmland restrictions.
 
+Ideas for what comes next are in the [roadmap](ROADMAP.md).
+
 ## Design decisions
 
 1. [Nearby sales instead of a trained model](docs/decisions/0001-comparable-sales.md)
