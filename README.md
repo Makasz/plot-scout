@@ -1,0 +1,92 @@
+# Plot Scout
+
+Helps a private buyer find, value and negotiate a building plot around Poznań. It works from what buyers actually paid, and it gives an AI agent the tools to do the legwork without letting it spend money or speak for you.
+
+- **Data.** Every sale in Poland's public Property Price Register for Poznań and the surrounding county, cleaned into comparable land sales.
+- **Value.** A price range for a plot, with the sales behind it and a measured error.
+- **Agent.** An [MCP](https://modelcontextprotocol.io) server for Claude Code, Codex, Cursor or another client. It tracks listings and price cuts, ranks them, drafts messages in Polish and advises on the next offer.
+- **You.** Nothing reaches a seller until you approve it.
+
+## How good are the values?
+
+Each 2026 sale was valued using only earlier sales, then compared with the price paid. Settings were chosen on 2025 sales, so 2026 is a fair test. Register data as of 1 January 2027:
+
+| Plots | Sales tested | Median error | Error using the commune's median price per m² | Price inside the range |
+|---|---:|---:|---:|---:|
+| Zoned for single-family houses | 1,018 | 15.9% | 25.5% | 82% |
+| No local plan | 502 | 25.0% | 39.5% | 79% |
+
+Four in ten plots with housing zoning still miss by more than 20%. Slope, shape, utilities and road access aren't in the register. Treat the range as a starting point for questions, not as an appraisal.
+
+Run `plot-scout backtest` to measure it on current data.
+
+## Why the register needs care
+
+Dividing price by area on each row of the register gives a median of 563 zł/m² for housing land sold in 2025 and 2026. After cleaning, it is 308 zł/m². Three things cause most of the trouble:
+
+- **A price belongs to a deed, not to a parcel.** The same row can describe a plot, the land under a flat, or a 1/381 share in an access road. Of 40,059 transactions, 8,550 are usable land sales. `plot-scout refresh` prints how many were dropped for each reason.
+- **The service hides rows.** It counts sales that have no geometry but never returns them, without an error. In Poznań that hides every sale since January 2025. The client detects the difference, and reports warn when the newest available sale is old.
+- **Hidden rows still take up places in a page.** Pages come back short, and a simple client stops early or skips data. Here each page is checked, and an incomplete download never replaces good data.
+
+## Use it
+
+```bash
+git clone https://github.com/Makasz/plot-scout && cd plot-scout
+pip install -e ".[agent]"
+plot-scout refresh          # downloads about 100,000 rows; takes a few minutes
+plot-scout budget 400000    # stays on your computer and is never shown to the agent
+```
+
+Connect the agent, for example in Claude Code:
+
+```bash
+claude mcp add plot-scout -e PLOT_SCOUT_DB="$PWD/plot-scout.sqlite" -- plot-scout serve
+```
+
+Then paste a listing and ask what it thinks. Useful next requests are "what should I ask the seller?", "draft the first offer" and "they answered 340 thousand, now what?".
+
+Read and approve messages yourself:
+
+```bash
+plot-scout drafts
+plot-scout approve 1
+```
+
+An approved message is sent by e-mail if the listing has an address and you set `PLOT_SCOUT_SMTP_HOST`, `PLOT_SCOUT_SMTP_USER` and `PLOT_SCOUT_SMTP_PASSWORD`. Otherwise you copy it to the seller.
+
+## Negotiating safely
+
+```mermaid
+flowchart LR
+    R[(Price register)] --> V[Value range]
+    L[Listings you paste] --> V
+    V --> N[Fixed rules:<br/>next offer]
+    B[Your budget] --> N
+    N -->|offer only| A((AI agent))
+    A -->|draft| C{Checks}
+    C -->|refused, with reason| A
+    C --> H[You approve]
+    H --> S[Seller]
+    S -->|reply, untrusted| A
+```
+
+- **Rules choose the numbers, the model chooses the words.** Offers never exceed your budget or the 75th percentile of comparable prices, and concessions shrink each round.
+- **The agent doesn't know your budget,** so it can't reveal it. It sees only the offer it may make now.
+- **Drafts are checked.** A message may name only the allowed offer and the seller's own prices. The check runs again at approval.
+- **There is no tool for approving or sending.** A listing or reply containing hidden instructions can at worst produce a bad draft. An agent with access to your terminal could still try the command line, so don't pre-approve `plot-scout approve` in its permissions.
+
+## Limits
+
+- **Listings aren't scraped.** [Otodom's terms](https://www.otodom.pl/regulamin/pl/) prohibit using its content without written consent. You give the agent listings by pasting them or from your saved-search e-mails.
+- **Plots only.** The register also covers houses, but valuing them needs a different model.
+- **You supply the zoning** from the local plan. The tool asks when it's missing.
+- **Amounts written out in words** aren't caught by the message check. Your approval is the last line of defence.
+- **The test is slightly generous.** It uses sale dates, while sales reach the register some weeks later.
+- Before signing anything, have a notary check the land and mortgage register, road access and any farmland restrictions.
+
+## Design decisions
+
+1. [Nearby sales instead of a trained model](docs/decisions/0001-comparable-sales.md)
+2. [What the agent may not do](docs/decisions/0002-agent-limits.md)
+
+Built with AI coding agents working to the rules in [AGENTS.md](AGENTS.md). The repository contains no register data. The client never reads notaries' names, deed numbers or addresses.
