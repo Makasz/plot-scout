@@ -1,5 +1,6 @@
 """From register rows to comparable sales and a value."""
 
+import io
 from datetime import date
 
 import pytest
@@ -43,6 +44,26 @@ def test_short_page_is_retried_and_then_refused():
 
     with pytest.raises(IncompleteDownload):
         download("3021", SINCE, broken)
+
+
+def test_dropped_connection_is_retried_and_then_reported(monkeypatch):
+    answers = [ConnectionResetError(), ConnectionResetError(), io.BytesIO(b"ok")]
+    pauses = []
+
+    def urlopen(*_, **__):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(register.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(register.time, "sleep", pauses.append)
+    assert register.http_get("https://example.com") == b"ok"
+    assert len(pauses) == 2
+
+    answers[:] = [ConnectionResetError() for _ in range(9)]
+    with pytest.raises(ConnectionResetError):
+        register.http_get("https://example.com")
 
 
 @pytest.mark.parametrize(

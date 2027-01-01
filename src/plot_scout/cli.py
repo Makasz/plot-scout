@@ -7,8 +7,10 @@ import json
 import os
 import sys
 from datetime import date, timedelta
+from pathlib import Path
 
 from plot_scout import mail
+from plot_scout.publish import publish
 from plot_scout.scout import Scout
 from plot_scout.store import Store
 from plot_scout.valuation import backtest
@@ -27,6 +29,9 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("confirm", help="check a seller's price").add_argument("id", type=int)
     commands.add_parser("drafts", help="show messages waiting for approval")
     commands.add_parser("approve", help="approve a draft").add_argument("id", type=int)
+    commands.add_parser("publish", help="write the public page and data").add_argument(
+        "folder", type=Path
+    )
     commands.add_parser("serve", help="start the MCP server for an AI agent")
     options = parser.parse_args(arguments)
     scout = Scout(Store(options.db))
@@ -52,6 +57,8 @@ def main(arguments: list[str] | None = None) -> int:
             return _confirm(scout, options.id)
         case "approve":
             return _approve(scout, options.id)
+        case "publish":
+            print(f"{publish(scout, options.folder):,} sales written to {options.folder}")
         case "serve":
             from plot_scout.agent import build
 

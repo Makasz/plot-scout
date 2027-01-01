@@ -6,6 +6,7 @@ within one transaction. Notaries' names, deed numbers and addresses are never re
 
 from __future__ import annotations
 
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -16,6 +17,7 @@ from datetime import date
 SERVICE = "https://mapy.geoportal.gov.pl/wss/service/rcn"
 PAGE = 2000
 ATTEMPTS = 4
+PAUSES_S = (2, 8, 20)  # between attempts when the connection fails
 FES = "http://www.opengis.net/fes/2.0"
 MS = "{http://mapserver.gis.umn.edu/mapserver}"
 GML = "{http://www.opengis.net/gml/3.2}"
@@ -65,9 +67,17 @@ class Row:
 
 def http_get(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "plot-scout"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        body: bytes = response.read()
-    return body
+    for pause in (*PAUSES_S, None):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                body: bytes = response.read()
+            return body
+        except OSError:
+            # A refresh makes dozens of requests. One dropped connection must not end it.
+            if pause is None:
+                raise
+            time.sleep(pause)
+    raise AssertionError("unreachable")
 
 
 def page_url(county: str, since: date, *, mapped_only: bool = False, **extra: object) -> str:

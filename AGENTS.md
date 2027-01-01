@@ -7,6 +7,8 @@
 - No offer exceeds the budget or the 75th percentile of comparable prices.
 - An incomplete download never replaces existing data.
 - A valuation uses only sales made before its date.
+- The public files are built from the register alone, without parcel numbers or exact positions.
+- `site/value.js` and `valuation.py` give the same values. Change them together.
 - Never commit register data, listings, messages or a `.sqlite` file.
 
 ## Before you finish

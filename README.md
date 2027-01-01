@@ -7,6 +7,7 @@ Helps a private buyer find, value and negotiate a building plot around Poznań. 
 - **Data.** Sales from Poland's public Property Price Register for Poznań and the surrounding county, cleaned into comparable land sales.
 - **Value.** A price range for a plot, with the sales behind it and a measured error.
 - **Agent.** An [MCP](https://modelcontextprotocol.io) server for Claude Code, Codex, Cursor or another client. It tracks listings and price cuts, ranks them, drafts messages in Polish and advises on the next offer.
+- **Public page.** Anyone can value a plot in the browser from the same data, refreshed weekly. See [Public service](#public-service).
 - **You.** The agent gets no advice on a price until you confirm it, and nothing reaches a seller until you approve it.
 
 ## How good are the values?
@@ -57,6 +58,26 @@ plot-scout approve 1
 
 An approved message is sent by e-mail if the listing has an address and you set `PLOT_SCOUT_SMTP_HOST`, `PLOT_SCOUT_SMTP_USER` and `PLOT_SCOUT_SMTP_PASSWORD`. Otherwise you copy it to the seller.
 
+## Public service
+
+[`publish.yml`](.github/workflows/publish.yml) runs every Monday on GitHub's free runners:
+
+```mermaid
+flowchart LR
+    R[(Price register)] -->|refresh| C[Clean and check]
+    C -->|one file per download| S[(GitHub Release)]
+    C -->|publish| P[GitHub Pages]
+    P --> W[Page: value a plot]
+    P --> J[JSON for other programs]
+```
+
+- **Page:** `https://makasz.github.io/plot-scout/`. Enter a parcel number or click the map. The valuation runs in the visitor's browser, and a test requires it to agree with the Python code.
+- **Data:** `data/sales.json` and `data/status.json` at the same address. Programs can read both directly.
+- **Nothing suspicious goes live.** An incomplete download, a county with no sales, or a fifth of the sales disappearing stops the run. The published page and data stay as they were.
+- **Nothing private goes live.** The files are built from the register only. Parcel numbers are left out and positions are rounded to 100 m. Listings, messages, the budget and the agent stay on your computer.
+
+[Hosting](docs/hosting.md) covers the first launch, upkeep and moving to a cloud provider.
+
 ## Negotiating safely
 
 ```mermaid
@@ -98,5 +119,6 @@ Ideas for what comes next are in the [roadmap](ROADMAP.md).
 1. [Nearby sales instead of a trained model](docs/decisions/0001-comparable-sales.md)
 2. [What the agent may not do](docs/decisions/0002-agent-limits.md)
 3. [Advice only on prices the buyer confirmed](docs/decisions/0003-confirmed-prices.md)
+4. [A public service made of files](docs/decisions/0004-static-service.md)
 
-Built with AI coding agents working to the rules in [AGENTS.md](AGENTS.md). The repository contains no register data. The client never reads notaries' names, deed numbers or addresses.
+Built with AI coding agents working to the rules in [AGENTS.md](AGENTS.md). The code contains no register data; the cleaned sales are on the `data` release. The client never reads notaries' names, deed numbers or addresses.
