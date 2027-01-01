@@ -15,6 +15,7 @@ from datetime import date
 
 SERVICE = "https://mapy.geoportal.gov.pl/wss/service/rcn"
 PAGE = 2000
+ATTEMPTS = 4
 FES = "http://www.opengis.net/fes/2.0"
 MS = "{http://mapserver.gis.umn.edu/mapserver}"
 GML = "{http://www.opengis.net/gml/3.2}"
@@ -106,11 +107,22 @@ def download(county: str, since: date, fetch: Fetch = http_get) -> Download:
     rows: dict[int, Row] = {}
     for start in range(0, mapped, PAGE):
         # Without an explicit order, pages come back short and look like the last one.
-        page = fetch(page_url(county, since, count=PAGE, startIndex=start, sortBy="gid"))
-        rows.update((row.gid, row) for row in parse(page))
+        url = page_url(county, since, count=PAGE, startIndex=start, sortBy="gid")
+        rows.update((row.gid, row) for row in _full_page(url, min(PAGE, mapped - start), fetch))
     if len(rows) != mapped:
         raise IncompleteDownload(f"expected {mapped} rows for {county}, received {len(rows)}")
     return Download(list(rows.values()), hidden=registered - mapped)
+
+
+def _full_page(url: str, expected: int, fetch: Fetch) -> list[Row]:
+    """The service sometimes answers with an error document or a partial page. Ask again."""
+    received = 0
+    for _ in range(ATTEMPTS):
+        page = parse(fetch(url))
+        if len(page) == expected:
+            return page
+        received = len(page)
+    raise IncompleteDownload(f"expected {expected} rows, received {received}: {url}")
 
 
 def parse(document: bytes) -> list[Row]:
