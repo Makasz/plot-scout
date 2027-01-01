@@ -14,12 +14,12 @@ from plot_scout.store import Store
 SCRIPT = Path(__file__).parent.parent / "scripts" / "release.py"
 
 
-def run(monkeypatch, tmp_path, stored=None):  # type: ignore[no-untyped-def]
+def run(monkeypatch, tmp_path, stored=None, placeholder="<none>"):  # type: ignore[no-untyped-def]
     """Returns the GitHub commands used. `stored` is how many sales the release holds."""
     spec = importlib.util.spec_from_file_location("release", SCRIPT)
     script = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
     spec.loader.exec_module(script)  # type: ignore[union-attr]
-    monkeypatch.setattr(script, "SNAPSHOTS", tmp_path / "snapshots")
+    monkeypatch.setattr(script, "PLACEHOLDER", placeholder)
     monkeypatch.setattr(script, "EXCLUDED", tmp_path / "excluded-parcels.txt")
     calls = []
 
@@ -47,7 +47,23 @@ def test_first_run_creates_the_store_and_updates_the_page(monkeypatch, tmp_path)
     calls, release = run(monkeypatch, tmp_path)
     release()
     assert calls == ["release list", "release create", "release upload", "workflow run"]
-    assert (tmp_path / "snapshots" / f"sales-{TODAY}.json").exists()
+
+
+@pytest.mark.parametrize("unfinished", ["Contact:", "Kontakt:"], ids=["English", "Polish"])
+def test_nothing_is_uploaded_while_a_privacy_notice_is_unfinished(
+    monkeypatch, tmp_path, unfinished
+):
+    calls, release = run(monkeypatch, tmp_path, placeholder=unfinished)
+    with pytest.raises(PublishRefused):
+        release()
+    assert calls == ["release list"]
+
+
+def test_excluded_parcel_that_matches_nothing_is_reported(monkeypatch, tmp_path, capsys):
+    _, release = run(monkeypatch, tmp_path)
+    (tmp_path / "excluded-parcels.txt").write_text("302104_2.0014.typo\n")
+    release()
+    assert "302104_2.0014.typo" in capsys.readouterr().err
 
 
 def test_people_who_objected_stay_out(monkeypatch, tmp_path):

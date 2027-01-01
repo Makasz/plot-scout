@@ -7,22 +7,21 @@ If a step fails, the steps after it don't run, and the page keeps its last good 
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
-from plot_scout.publish import publish
+from plot_scout.publish import PublishRefused, publish
 from plot_scout.scout import Scout
 from plot_scout.store import Store
 
 REPOSITORY = "Makasz/plot-scout"
 RELEASE = "data"
 ROOT = Path(__file__).parent.parent
-SNAPSHOTS = ROOT / "snapshots"  # every download, on this computer only
 EXCLUDED = ROOT / "excluded-parcels.txt"  # one parcel number per line; never committed
+PLACEHOLDER = "CONTACT_EMAIL"
 NOTES = (
     "Land sales around Poznań, cleaned from Rejestr Cen Nieruchomości (geoportal.gov.pl). "
     "Only the newest download is kept here."
@@ -44,10 +43,14 @@ def release(scout: Scout, folder: Path) -> int:
         gh("release", "download", RELEASE, "--pattern", "sales.json", "--dir", str(data))
     scout.refresh(scout.today() - timedelta(days=4 * 365))
     excluded = EXCLUDED.read_text(encoding="utf-8").split() if EXCLUDED.exists() else []
+    for parcel in set(excluded).difference(*(s.parcel_ids for s in scout.sales)):
+        # A typing mistake would otherwise leave someone's sale online without a sign.
+        print(f"Warning: no sale matches excluded parcel {parcel}", file=sys.stderr)
     count = publish(scout, folder, excluded)
+    for notice in folder.glob("privacy*.html"):
+        if PLACEHOLDER in notice.read_text(encoding="utf-8"):
+            raise PublishRefused(f"{notice.name} doesn't say whom to write to")
     sales = data / "sales.json"
-    SNAPSHOTS.mkdir(exist_ok=True)
-    shutil.copy(sales, SNAPSHOTS / f"sales-{scout.today()}.json")
     if first:
         gh(
             "release",

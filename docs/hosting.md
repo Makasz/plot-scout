@@ -6,7 +6,7 @@ The work is split in two, because the price register doesn't answer GitHub's ser
 
 | Part | Runs on | What it does |
 |---|---|---|
-| [`scripts/release.py`](../scripts/release.py) | A computer in Poland | Downloads, cleans and checks the sales, stores them on the `data` release and keeps a dated copy in `snapshots/` |
+| [`scripts/release.py`](../scripts/release.py) | A computer in Poland | Downloads, cleans and checks the sales, and stores them on the `data` release |
 | [`publish.yml`](../.github/workflows/publish.yml) | GitHub Actions | Puts the page and the newest stored data on GitHub Pages |
 
 ## First launch
@@ -20,7 +20,7 @@ The page appears at `https://makasz.github.io/plot-scout/`. To update it, run st
 ## Upkeep
 
 - **Missed or failed runs.** The page keeps its last good data, and says so once that is more than three months old.
-- **Objections.** If someone asks to have a sale removed, add its parcel number to `excluded-parcels.txt` in the clone and run `release.py` again. Git ignores that file. Later runs leave the sale out too. Delete it from `snapshots/` by hand.
+- **Objections.** If someone asks to have a sale removed, add its parcel number to `excluded-parcels.txt` in the clone and run `release.py` again. Git ignores that file. Later runs leave the sale out too. The script warns when a number matches no sale.
 - **The source may move.** Poland's geodesy office calls its national register service [temporary](https://www.geoportal.gov.pl/pl/dane/rejestr-cen-nieruchomosci-rcn/), until the counties publish their own. A change would stop the runs, not corrupt the data.
 - **Limits.** Pages allows a 1 GB site and about 100 GB of traffic a month, and [isn't meant](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) for running a commercial service.
 

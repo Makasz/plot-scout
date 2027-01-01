@@ -8,5 +8,4 @@ __pycache__/
 *.sqlite
 .env
 /site/
-/snapshots/
 /excluded-parcels.txt
