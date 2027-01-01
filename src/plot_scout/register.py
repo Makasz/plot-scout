@@ -19,13 +19,27 @@ FES = "http://www.opengis.net/fes/2.0"
 MS = "{http://mapserver.gis.umn.edu/mapserver}"
 GML = "{http://www.opengis.net/gml/3.2}"
 
+ANYWHERE_IN_POLAND = (
+    "<fes:BBOX><fes:ValueReference>GEOMETRIA</fes:ValueReference>"
+    '<gml:Envelope xmlns:gml="http://www.opengis.net/gml/3.2" '
+    'srsName="urn:ogc:def:crs:EPSG::2180">'
+    "<gml:lowerCorner>100000 100000</gml:lowerCorner>"
+    "<gml:upperCorner>900000 900000</gml:upperCorner></gml:Envelope></fes:BBOX>"
+)
+
 COUNTIES = {"3064": "Poznań", "3021": "powiat poznański"}
 
 Fetch = Callable[[str], bytes]
 
 
 class IncompleteDownload(RuntimeError):
-    """The service returned fewer rows than it announced. Keep the previous data."""
+    """Rows are missing that the service should have returned. Keep the previous data."""
+
+
+@dataclass(frozen=True, slots=True)
+class Download:
+    rows: list[Row]
+    hidden: int  # registered, but not obtainable from this service
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +69,7 @@ def http_get(url: str) -> bytes:
     return body
 
 
-def page_url(county: str, since: date, **extra: object) -> str:
+def page_url(county: str, since: date, *, mapped_only: bool = False, **extra: object) -> str:
     def condition(operator: str, field: str, value: str) -> str:
         return (
             f"<fes:{operator}><fes:ValueReference>{field}</fes:ValueReference>"
@@ -64,6 +78,8 @@ def page_url(county: str, since: date, **extra: object) -> str:
 
     where = condition("PropertyIsEqualTo", "TERYT", county)
     where += condition("PropertyIsGreaterThanOrEqualTo", "DOK_DATA", since.isoformat())
+    if mapped_only:
+        where += ANYWHERE_IN_POLAND
     query = {
         "service": "WFS",
         "version": "2.0.0",
@@ -75,18 +91,26 @@ def page_url(county: str, since: date, **extra: object) -> str:
     return f"{SERVICE}?{urllib.parse.urlencode(query)}"
 
 
-def download(county: str, since: date, fetch: Fetch = http_get) -> list[Row]:
-    """Download every parcel sale in a county, or raise if any is missing."""
-    header = ET.fromstring(fetch(page_url(county, since, resultType="hits")))
-    expected = int(header.attrib["numberMatched"])
+def download(county: str, since: date, fetch: Fetch = http_get) -> Download:
+    """Download every obtainable parcel sale in a county, or raise if any is missing.
+
+    The service counts rows that have no geometry but never returns them, and gives no sign
+    of it. They are counted here, because they can hide whole years of sales.
+    """
+
+    def count(mapped_only: bool) -> int:
+        url = page_url(county, since, mapped_only=mapped_only, resultType="hits")
+        return int(ET.fromstring(fetch(url)).attrib["numberMatched"])
+
+    registered, mapped = count(mapped_only=False), count(mapped_only=True)
     rows: dict[int, Row] = {}
-    for start in range(0, expected, PAGE):
-        # Without an explicit order the service may repeat or skip rows between pages.
+    for start in range(0, mapped, PAGE):
+        # Without an explicit order, pages come back short and look like the last one.
         page = fetch(page_url(county, since, count=PAGE, startIndex=start, sortBy="gid"))
         rows.update((row.gid, row) for row in parse(page))
-    if len(rows) != expected:
-        raise IncompleteDownload(f"expected {expected} rows for {county}, received {len(rows)}")
-    return list(rows.values())
+    if len(rows) != mapped:
+        raise IncompleteDownload(f"expected {mapped} rows for {county}, received {len(rows)}")
+    return Download(list(rows.values()), hidden=registered - mapped)
 
 
 def parse(document: bytes) -> list[Row]:
