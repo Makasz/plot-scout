@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plot-scout"
+version = "0.1.0"
+description = "Find, value and negotiate a building plot using official Polish sale prices"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Mikołaj Leśny" }]
+dependencies = []
+
+[project.optional-dependencies]
+agent = ["mcp>=2"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "mcp>=2"]
+
+[project.scripts]
+plot-scout = "plot_scout.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+plot_scout = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
