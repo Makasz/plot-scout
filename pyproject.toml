@@ -23,7 +23,7 @@ plot-scout = "plot_scout.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plot_scout = ["py.typed"]
+plot_scout = ["py.typed", "site/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
