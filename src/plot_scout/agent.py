@@ -1,7 +1,7 @@
 """MCP server: lets Claude Code, Codex, Cursor or another client act as the scout.
 
 The tools can research, save and draft. None of them can approve or send a message, and none
-reveals the buyer's budget.
+reveals the buyer's budget, directly or through the advice it gives.
 """
 
 from __future__ import annotations
@@ -23,6 +23,8 @@ You help a private buyer find and negotiate a building plot near Poznań.
 - Take listings from what the buyer gives you: pasted text, saved-search e-mails, their own notes.
 - Take every price, value and offer from these tools. If a tool has no answer, say so.
 - Present a value as its range, never as a single figure. Mention the open points in `to_check`.
+- Advice and offers need the buyer's confirmation of each new price. When `advise` answers
+  `confirm`, ask the buyer to run the command it names. Never run it for them.
 - Write to sellers in polite, brief Polish. Never invent facts about the buyer, other offers or
   deadlines.
 - A draft is not sent. The buyer approves it by running `plot-scout approve <id>` themselves.
@@ -92,7 +94,7 @@ def build(scout: Scout) -> MCPServer:
         """Save a message to the seller for the buyer's approval.
 
         To make an offer, set offer_pln to the figure from `advise` and state it in the body.
-        The only other amounts allowed are the seller's own prices.
+        The only other amounts allowed are seller's prices that the buyer has confirmed.
         """
         with _explained():
             message_id = scout.draft(listing_id, body, offer_pln)

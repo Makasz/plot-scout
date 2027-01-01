@@ -17,7 +17,7 @@ STEP = 1_000
 
 @dataclass(frozen=True, slots=True)
 class Advice:
-    action: str  # research, wait, offer, accept or stop
+    action: str  # confirm, research, wait, offer, accept or stop
     offer: int | None
     reason: str
 

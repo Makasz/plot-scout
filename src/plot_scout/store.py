@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS messages (
     status TEXT NOT NULL CHECK (status IN ('draft', 'approved', 'sent', 'received')),
     body TEXT NOT NULL, price INTEGER, created_on TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS confirmations (
+    id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings,
+    price INTEGER NOT NULL, area_m2 REAL NOT NULL, zone TEXT NOT NULL, parcel_id TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -60,6 +64,16 @@ class Message:
     body: str
     price: int | None
     created_on: str
+
+
+@dataclass(frozen=True, slots=True)
+class Terms:
+    """What an offer is based on. The agent enters these, so the buyer has to confirm them."""
+
+    price: int
+    area_m2: float
+    zone: str
+    parcel_id: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +189,25 @@ class Store:
             (listing_id, status),
         )
         return [Message(*row) for row in rows]
+
+    # -- Confirmations ------------------------------------------------------------------
+
+    def confirm(self, listing_id: int, terms: Terms) -> None:
+        with self.db:
+            self.db.execute(
+                """INSERT INTO confirmations (listing_id, price, area_m2, zone, parcel_id)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (listing_id, terms.price, terms.area_m2, terms.zone, terms.parcel_id),
+            )
+
+    def confirmed(self, listing_id: int) -> list[Terms]:
+        """Everything the buyer has confirmed about a listing, oldest first."""
+        rows = self.db.execute(
+            """SELECT price, area_m2, zone, parcel_id FROM confirmations
+               WHERE listing_id = ? ORDER BY id""",
+            (listing_id,),
+        )
+        return [Terms(*row) for row in rows]
 
     # -- Settings -----------------------------------------------------------------------
 

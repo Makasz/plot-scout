@@ -9,7 +9,7 @@ from plot_scout.negotiation import Advice, amounts, next_move
 from plot_scout.parcels import Parcel, find_parcel
 from plot_scout.register import COUNTIES, Fetch, download, http_get
 from plot_scout.sales import Sale, clean
-from plot_scout.store import Listing, Message, Store
+from plot_scout.store import Listing, Message, Store, Terms
 from plot_scout.valuation import Estimate, Plot, estimate
 
 ZONES = ("housing", "permit", "no_plan", "other", "unknown")
@@ -172,16 +172,39 @@ class Scout:
             for ratio, listing, asking, value in ranked
         ]
 
+    def terms(self, listing_id: int) -> Terms:
+        """The seller's latest price and the plot as it is recorded now, confirmed or not."""
+        listing = self.store.listing(listing_id)
+        price = self.store.prices(listing_id)[-1][1]
+        for message in self.store.messages(listing_id=listing_id, status="received"):
+            price = message.price or price
+        return Terms(price, listing.area_m2, listing.zone, listing.parcel_id)
+
+    def confirm(self, listing_id: int, terms: Terms) -> None:
+        """Called only from the buyer's terminal, with the terms the buyer was shown."""
+        if terms != self.terms(listing_id):
+            raise ValueError("the listing changed while you were looking at it")
+        self.store.confirm(listing_id, terms)
+
     def advise(self, listing_id: int) -> Advice:
-        seller_price: int = self.store.prices(listing_id)[-1][1]
-        our_offers = []
-        for message in self.store.messages(listing_id=listing_id):
-            if message.price is None:
-                continue
-            if message.status == "received":
-                seller_price = message.price
-            elif message.status == "sent":
-                our_offers.append(message.price)
+        """The next move. It depends on the budget, so it must not depend on unconfirmed input.
+
+        An agent that could vary the price, area or zone and watch the advice change would find
+        the budget by bisection.
+        """
+        if self.terms(listing_id) not in self.store.confirmed(listing_id)[-1:]:
+            return Advice(
+                "confirm",
+                None,
+                "The buyer must first check the seller's price and the plot: "
+                f"plot-scout confirm {listing_id}",
+            )
+        seller_price = self.terms(listing_id).price
+        our_offers = [
+            message.price
+            for message in self.store.messages(listing_id=listing_id, status="sent")
+            if message.price is not None
+        ]
         value = self.value(self.store.listing(listing_id))
         return next_move(seller_price, value, self.store.budget, our_offers)
 
@@ -197,15 +220,13 @@ class Scout:
         mentioned = amounts(body)
         if offer is not None and offer not in mentioned:
             raise MessageRefused("the message must state the offer")
-        sellers_own = {price for _, price in self.store.prices(listing_id)}
-        sellers_own |= {
-            m.price
-            for m in self.store.messages(listing_id=listing_id, status="received")
-            if m.price is not None
-        }
+        sellers_own = {terms.price for terms in self.store.confirmed(listing_id)}
         unexpected = mentioned - sellers_own - ({offer} if offer is not None else set())
         if unexpected:
-            raise MessageRefused(f"the message mentions other amounts: {sorted(unexpected)}")
+            raise MessageRefused(
+                f"the message mentions other amounts: {sorted(unexpected)}. Only the offer and "
+                "seller's prices that the buyer has confirmed are allowed"
+            )
 
     def record_reply(self, listing_id: int, body: str, price: int | None = None) -> int:
         self.store.listing(listing_id)
