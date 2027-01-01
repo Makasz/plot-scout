@@ -52,6 +52,31 @@ def test_nothing_private_or_pointing_to_one_home_is_published(tmp_path):
     assert all(x % 100 == 0 and y % 100 == 0 for *_, x, y in rows)
 
 
+def test_only_sales_that_the_estimate_uses_are_published(tmp_path):
+    old = sale(300, days_ago=3 * 365 + 1, transaction_id="old")
+    last = sale(300, days_ago=3 * 365, transaction_id="last")
+    publish(scout(county=[*COUNTY, old, last]), tmp_path)
+    days = [r[0] for r in read(tmp_path, "sales.json")["rows"]]
+    assert str(last.sold_on) in days
+    assert str(old.sold_on) not in days
+
+
+def test_objections_are_respected(tmp_path):
+    mine = sale(300, parcel_ids=("302104_2.0014.5", "302104_2.0014.6"))
+    source = scout(county=[*COUNTY, mine])
+    assert publish(source, tmp_path) == len(COUNTY) + 2
+    assert publish(source, tmp_path, ["302104_2.0014.6"]) == len(COUNTY) + 1
+
+
+def test_page_makes_no_claim_about_worth_and_loads_no_outside_code():
+    page = files("plot_scout").joinpath("site/index.html").read_text()
+    assert "not a valuation" in page
+    assert "privacy.html" in page
+    assert '<script src="http' not in page
+    for claim in ("Value this plot", "is this plot worth", "appraised"):
+        assert claim not in page
+
+
 def test_status_says_how_old_and_how_good_the_data_is(tmp_path):
     publish(scout(), tmp_path)
     status = read(tmp_path, "status.json")

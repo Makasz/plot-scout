@@ -7,4 +7,5 @@ __pycache__/
 *.db
 *.sqlite
 .env
-/site/
+/site*/
+/excluded-parcels.txt

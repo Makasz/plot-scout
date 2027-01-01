@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://uldk.gugik.gov.pl">
-<title>Plot Scout: what building plots around Poznań sell for</title>
-<meta name="description" content="A price range for a building plot around Poznań, from official sale prices.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://uldk.gugik.gov.pl">
+<title>Plot Scout: what plots around Poznań sold for</title>
+<meta name="description" content="What similar building plots around Poznań sold for, from official records.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <header>
-    <h1>What is this plot worth?</h1>
-    <p>A price range for a building plot in Poznań or the surrounding county, based on what buyers paid nearby.</p>
+    <h1>What did similar plots sell for?</h1>
+    <p>Compare a building plot in Poznań or the surrounding county with what buyers paid nearby.</p>
     <p id="freshness" role="status">Loading sale prices…</p>
   </header>
 
@@ -38,7 +38,7 @@
     <label>Asking price, zł (optional)
       <input id="asking" type="number" min="1" step="any">
     </label>
-    <button id="value" disabled>Value this plot</button>
+    <button id="compare" disabled>Compare with past sales</button>
   </form>
 
   <div id="map"></div>
@@ -58,12 +58,12 @@
   </section>
 
   <footer>
-    <p>This is a starting point for questions, not an appraisal. Slope, shape, utilities and road access aren't in the register. Before paying anything, have a notary check the land and mortgage register, road access and farmland restrictions.</p>
-    <p>Source: Rejestr Cen Nieruchomości, <a href="https://www.geoportal.gov.pl/">geoportal.gov.pl</a>, processed by Plot Scout. Not an official service. Positions are rounded to 100 m. The valuation runs in your browser. A parcel number you look up goes to the national cadastre, and the map loads from OpenStreetMap.</p>
-    <p>Data: <a href="data/sales.json">sales</a>, <a href="data/status.json">coverage and accuracy</a>. <a href="https://github.com/Makasz/plot-scout">Code and method</a>.</p>
+    <p><strong>This is a statistical comparison, not a valuation or an appraisal (<span lang="pl">operat szacunkowy</span>).</strong> Only a licensed appraiser can determine what a property is worth. Slope, shape, utilities and road access aren't in the register. Before paying anything, have a notary check the land and mortgage register, road access and farmland restrictions.</p>
+    <p>Source: Rejestr Cen Nieruchomości, <a href="https://www.geoportal.gov.pl/">geoportal.gov.pl</a>, processed by Plot Scout. Not an official service. Positions are rounded to 100 m. The comparison runs in your browser. <a href="privacy.html">Privacy</a> / <a href="privacy-pl.html" lang="pl">Prywatność</a>.</p>
+    <p>Data: <a href="data/sales.json">sales</a>, <a href="data/status.json">coverage and accuracy</a>. <a href="https://github.com/Makasz/plot-scout">Code and method</a>. Map library: <a href="leaflet-license.txt">Leaflet</a>.</p>
   </footer>
 </main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="leaflet.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

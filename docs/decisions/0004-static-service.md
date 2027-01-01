@@ -12,7 +12,9 @@
 
 The download runs on a computer in Poland and the hosting on GitHub, because the register doesn't answer GitHub's servers. Routing around that through a proxy was ruled out. A self-hosted runner was too: on a public repository, a stranger's pull request could run code on that computer.
 
-Each download is also kept as a dated file on a GitHub Release. Git would keep every version in every clone, and Pages only keeps the last one.
+The newest download is stored on a GitHub Release, because Git would keep every version in every clone. Each download replaces the last, and no dated copies are kept: a sale that someone objects to would stay in them.
+
+Only the last three years are published, which is all the comparison uses. Older sales are read to measure the accuracy, and only the result is published.
 
 Parcel numbers are left out and positions are rounded to 100 m. The register is public, but a parcel number next to a price points to one family's home, and the valuation doesn't need it. The accuracy on the page is measured on the rounded data.
 
@@ -20,4 +22,4 @@ Parcel numbers are left out and positions are rounded to 100 m. The register is 
 
 - The agent, listings, messages and budget can't be hosted this way, and shouldn't be: they stay on the buyer's computer.
 - The page can't show earlier sales of the same parcel. The local tool can.
-- Dated files make it possible to backtest with the data that was available at the time.
+- Backtesting with the data that was available at the time isn't possible, because earlier downloads are gone.

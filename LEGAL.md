@@ -31,6 +31,10 @@ Plot Scout compares a plot with recorded sales and shows a statistical range. It
 - Looking up a parcel sends its number to GUGiK.
 - If you use the program for anything beyond a private purchase, or publish its output, data protection law (GDPR) may apply to you.
 
+## The public page
+
+[The page](https://makasz.github.io/plot-scout/) is free and non-commercial. It shows sales from the three years before the download, with date, price, area, zoning, commune and a position rounded to 100 m. It has no names, addresses or parcel numbers. Because a sale could still be matched to a parcel in the official register, the records are handled as if they were personal data. The [privacy notice](https://makasz.github.io/plot-scout/privacy.html) ([po polsku](https://makasz.github.io/plot-scout/privacy-pl.html)) gives the legal basis, the contact and the right to object.
+
 ## Listing sites
 
 Plot Scout doesn't download anything from listing sites. It stores the link, title, price, area, zoning, parcel number and seller's address that you or your assistant enter. Each site's own terms still apply to you. [Otodom's](https://www.otodom.pl/regulamin/pl/), for example, prohibit using its content without the rights holders' written consent, and collecting its data to share with others.

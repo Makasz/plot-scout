@@ -6,7 +6,6 @@ If a step fails, the steps after it don't run, and the page keeps its last good 
 
 from __future__ import annotations
 
-import gzip
 import json
 import subprocess
 import sys
@@ -14,15 +13,18 @@ import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
-from plot_scout.publish import publish
+from plot_scout.publish import PublishRefused, publish
 from plot_scout.scout import Scout
 from plot_scout.store import Store
 
 REPOSITORY = "Makasz/plot-scout"
 RELEASE = "data"
+ROOT = Path(__file__).parent.parent
+EXCLUDED = ROOT / "excluded-parcels.txt"  # one parcel number per line; never committed
+PLACEHOLDER = "CONTACT_EMAIL"
 NOTES = (
     "Land sales around Poznań, cleaned from Rejestr Cen Nieruchomości (geoportal.gov.pl). "
-    "One file per download. sales.json is the newest."
+    "Only the newest download is kept here."
 )
 
 
@@ -40,10 +42,15 @@ def release(scout: Scout, folder: Path) -> int:
         # `publish` compares the new sales with these.
         gh("release", "download", RELEASE, "--pattern", "sales.json", "--dir", str(data))
     scout.refresh(scout.today() - timedelta(days=4 * 365))
-    count = publish(scout, folder)
+    excluded = EXCLUDED.read_text(encoding="utf-8").split() if EXCLUDED.exists() else []
+    for parcel in set(excluded).difference(*(s.parcel_ids for s in scout.sales)):
+        # A typing mistake would otherwise leave someone's sale online without a sign.
+        print(f"Warning: no sale matches excluded parcel {parcel}", file=sys.stderr)
+    count = publish(scout, folder, excluded)
+    for notice in folder.glob("privacy*.html"):
+        if PLACEHOLDER in notice.read_text(encoding="utf-8"):
+            raise PublishRefused(f"{notice.name} doesn't say whom to write to")
     sales = data / "sales.json"
-    snapshot = data / f"sales-{scout.today()}.json.gz"
-    snapshot.write_bytes(gzip.compress(sales.read_bytes()))
     if first:
         gh(
             "release",
@@ -55,7 +62,7 @@ def release(scout: Scout, folder: Path) -> int:
             "--notes",
             NOTES,
         )
-    files = [str(path) for path in (snapshot, sales, data / "status.json")]
+    files = [str(path) for path in (sales, data / "status.json")]
     gh("release", "upload", RELEASE, *files, "--clobber")
     gh("workflow", "run", "publish.yml")
     return count

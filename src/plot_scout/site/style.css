@@ -3,12 +3,13 @@
 body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; background: light-dark(#fbfcfa, #161a16); color: light-dark(#1b211b, #e6ebe6); }
 main { max-width: 60rem; margin: auto; padding: 1.5rem 1rem 3rem; }
 h1 { margin: 0; line-height: 1.2; }
-h2 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 2rem 0 0; font-size: 1.4rem; }
+#range { margin: 0; font-size: 1.6rem; }
 form { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1rem; align-items: end; margin: 1.5rem 0 1rem; }
 label { display: grid; gap: .25rem; font-weight: 600; }
 input, select, button { font: inherit; width: 100%; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .4rem; background: light-dark(#fff, #20261f); color: inherit; }
 button { cursor: pointer; font-weight: 600; }
-#value { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+#compare { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #place { margin: 0; }
