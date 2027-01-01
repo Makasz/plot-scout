@@ -25,7 +25,7 @@ Run `plot-scout backtest` to measure it on current data.
 Dividing price by area on each row of the register gives a median of 563 zł/m² for housing land sold in 2025 and 2026. After cleaning, it is 308 zł/m². Three things cause most of the trouble:
 
 - **A price belongs to a deed, not to a parcel.** The same row can describe a plot, the land under a flat, or a 1/381 share in an access road. Of 40,059 transactions, 8,550 are usable land sales. `plot-scout refresh` prints how many were dropped for each reason.
-- **The service hides rows.** It counts sales that have no geometry but never returns them, without an error. In Poznań that hides every sale since January 2025. The client detects the difference, and reports warn when the newest available sale is old.
+- **The service hides rows.** It counts sales that have no geometry but never returns them, without an error. In Poznań that hides almost every sale since January 2025. The client detects the difference, and reports warn when the newest available sale is old.
 - **Hidden rows still take up places in a page.** Pages come back short, and a simple client stops early or skips data. Here each page is checked, and an incomplete download never replaces good data.
 
 ## Use it
