@@ -1,7 +1,7 @@
 import { estimate, readParcel, readSales, toDegrees, toGrid } from "./value.js";
 
 const STALE_DAYS = 180;
-const LATE_DAYS = 14; // the data is refreshed weekly
+const OLD_DAYS = 90;
 const POZNAN = [52.41, 16.93];
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ function drawMap() {
   const map = L.map("map", { preferCanvas: true }).setView(POZNAN, 10);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
   }).addTo(map);
   const marker = L.circleMarker(POZNAN, { radius: 9, color: "#b3261e", weight: 3 });
   showPoint = (at) => {
@@ -86,7 +86,7 @@ function showValue() {
       "Fewer than five similar plots with this zoning were sold within 8 km in the last three years.";
     return;
   }
-  $("range").textContent = `${thousands(value.low)} to ${thousands(value.high)} zł`;
+  $("range").textContent = `Similar plots: ${thousands(value.low)} to ${thousands(value.high)} zł`;
   const asking = Number($("asking").value);
   const gap = Math.round((asking / value.middle - 1) * 100);
   $("middle").textContent = `Middle of the range: ${thousands(value.middle)} zł.` + (asking
@@ -95,7 +95,7 @@ function showValue() {
   const tested = status.accuracy[plot.zone];
   $("reliability").textContent = tested
     ? `On ${number(tested.sales_tested)} sales from the past year with this zoning, the middle missed by ${Math.round(tested.median_error * 100)}% in the typical case, and ${Math.round(tested.price_inside_range * 100)}% of prices fell inside the range.`
-    : "The accuracy for this zoning hasn't been measured.";
+    : "The typical miss for this zoning hasn't been measured.";
   warnIfStale(value.comparables);
   $("comparables").replaceChildren(...value.comparables.map(({ sale, distance, price_m2 }) => {
     const line = document.createElement("tr");
@@ -141,8 +141,8 @@ try {
   sales = readSales(data);
   status = summary;
   $("freshness").textContent = `${number(sales.length)} land sales, read from the register on ${status.read_on}.` +
-    (daysSince(status.read_on) > LATE_DAYS ? " The weekly update is late, so newer sales are missing." : "");
-  $("value").disabled = false;
+    (daysSince(status.read_on) > OLD_DAYS ? " Newer sales are missing." : "");
+  $("compare").disabled = false;
 } catch {
   $("freshness").textContent = "The sale prices could not be loaded. Try again later.";
 }

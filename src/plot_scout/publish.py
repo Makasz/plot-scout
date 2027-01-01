@@ -7,15 +7,16 @@ and the budget are never read here.
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from importlib.resources import files
 from pathlib import Path
 
 from plot_scout.register import COUNTIES
 from plot_scout.sales import Sale
 from plot_scout.scout import Scout
-from plot_scout.valuation import backtest
+from plot_scout.valuation import MAX_AGE_DAYS, backtest
 
 SOURCE = "Rejestr Cen Nieruchomości (Property Price Register), geoportal.gov.pl"
 COLUMNS = ["sold_on", "price_pln", "area_m2", "zone", "commune", "x", "y"]
@@ -27,13 +28,23 @@ class PublishRefused(RuntimeError):
     """The new data looks wrong. What is already published stays."""
 
 
-def publish(scout: Scout, out: Path) -> int:
-    """Replace the files in `out` and return the number of sales, or raise and change nothing."""
+def publish(scout: Scout, out: Path, excluded: Collection[str] = ()) -> int:
+    """Replace the files in `out` and return the number of sales, or raise and change nothing.
+
+    `excluded` holds the parcel numbers of people who objected to being included.
+    """
     # Parcel numbers stay out of the files, and positions are rounded. The valuation does not
     # need either, and together with a price they point to one family's home.
-    sales = [replace(s, x=round(s.x, GRID_M), y=round(s.y, GRID_M)) for s in scout.sales]
-    _check(sales, out / "data" / "sales.json")
+    everything = [
+        replace(s, x=round(s.x, GRID_M), y=round(s.y, GRID_M))
+        for s in scout.sales
+        if not set(s.parcel_ids) & set(excluded)
+    ]
     read_on = min(c.refreshed_on for c in scout.store.coverage())
+    # Older sales only serve to measure the accuracy. The estimate never uses them.
+    oldest = date.fromisoformat(read_on) - timedelta(days=MAX_AGE_DAYS)
+    sales = [s for s in everything if s.sold_on >= oldest]
+    _check(sales, out / "data" / "sales.json")
     documents = {
         "sales.json": {
             "source": SOURCE,
@@ -58,7 +69,7 @@ def publish(scout: Scout, out: Path) -> int:
                 }
                 for c in scout.store.coverage()
             },
-            "accuracy": _accuracy(scout, sales),
+            "accuracy": _accuracy(scout, everything),
         },
     }
     (out / "data").mkdir(parents=True, exist_ok=True)

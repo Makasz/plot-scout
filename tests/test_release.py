@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from helpers import TODAY, fake_services, row
+from helpers import PARCEL, TODAY, fake_services, row
 
 from plot_scout.publish import PublishRefused
 from plot_scout.scout import Scout
@@ -19,6 +19,8 @@ def run(monkeypatch, tmp_path, stored=None):  # type: ignore[no-untyped-def]
     spec = importlib.util.spec_from_file_location("release", SCRIPT)
     script = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
     spec.loader.exec_module(script)  # type: ignore[union-attr]
+    monkeypatch.setattr(script, "SNAPSHOTS", tmp_path / "snapshots")
+    monkeypatch.setattr(script, "EXCLUDED", tmp_path / "excluded-parcels.txt")
     calls = []
 
     def gh(*arguments):  # type: ignore[no-untyped-def]
@@ -45,6 +47,16 @@ def test_first_run_creates_the_store_and_updates_the_page(monkeypatch, tmp_path)
     calls, release = run(monkeypatch, tmp_path)
     release()
     assert calls == ["release list", "release create", "release upload", "workflow run"]
+    assert (tmp_path / "snapshots" / f"sales-{TODAY}.json").exists()
+
+
+def test_people_who_objected_stay_out(monkeypatch, tmp_path):
+    _, release = run(monkeypatch, tmp_path)
+    assert release() == 4  # the fake serves both sales for both counties
+    _, release = run(monkeypatch, tmp_path)
+    (tmp_path / "excluded-parcels.txt").write_text(f"{PARCEL}\n")
+    with pytest.raises(PublishRefused):  # nothing else was sold in that county
+        release()
 
 
 def test_suspicious_data_is_not_uploaded(monkeypatch, tmp_path):
