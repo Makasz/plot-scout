@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "plot-scout"
 version = "0.1.0"
-description = "Find, value and negotiate a building plot using official Polish sale prices"
+description = "Compare a building plot with official Polish sale prices and negotiate with AI help"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

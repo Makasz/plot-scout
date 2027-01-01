@@ -1,5 +1,7 @@
 # Hosting the public service
 
+The page isn't online yet. This is how it will run.
+
 The work is split in two, because the price register doesn't answer GitHub's servers: the first run there timed out on every attempt. It answers a home connection in Poland. Whether it refuses foreign addresses or data centres isn't known.
 
 | Part | Runs on | What it does |
@@ -23,7 +25,7 @@ The page appears at `https://makasz.github.io/plot-scout/`. To update it weekly,
 
 ## Terms of the data
 
-Register data has been [free of charge](https://www.geoportal.gov.pl/pl/dane/rejestr-cen-nieruchomosci-rcn/) since February 2026, and the service itself declares no fees and no access constraints. No named licence was found. The page credits the source and says when it was read.
+The register is free, no licence is issued for it, and anyone who publishes work based on it must name the source. [LEGAL.md](../LEGAL.md) has the provisions. The page credits the source and says when it was read.
 
 ## Moving to a cloud provider
 
