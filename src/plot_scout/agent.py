@@ -6,11 +6,14 @@ reveals the buyer's budget.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
-from plot_scout.scout import Scout
+from plot_scout.scout import MessageRefused, Scout
 
 INSTRUCTIONS = """\
 You help a private buyer find and negotiate a building plot near Poznań.
@@ -25,6 +28,15 @@ You help a private buyer find and negotiate a building plot near Poznań.
 - A draft is not sent. The buyer approves it by running `plot-scout approve <id>` themselves.
   Never run that command for them.
 """
+
+
+@contextmanager
+def _explained() -> Iterator[None]:
+    """Tell the agent what was wrong, so that it can correct itself."""
+    try:
+        yield
+    except (MessageRefused, LookupError, ValueError) as error:
+        raise ToolError(f"{type(error).__name__}: {error}") from error
 
 
 def build(scout: Scout) -> MCPServer:
@@ -45,16 +57,17 @@ def build(scout: Scout) -> MCPServer:
         zone: housing (local plan allows single-family houses), permit (planning permit issued),
         no_plan (no local plan), other, or unknown. parcel_id looks like 302104_2.0014.351/336.
         """
-        listing_id = scout.record_listing(
-            url=url,
-            title=title,
-            price=price_pln,
-            area_m2=area_m2,
-            zone=zone,
-            parcel_id=parcel_id,
-            seller_email=seller_email,
-        )
-        return scout.report(listing_id)
+        with _explained():
+            listing_id = scout.record_listing(
+                url=url,
+                title=title,
+                price=price_pln,
+                area_m2=area_m2,
+                zone=zone,
+                parcel_id=parcel_id,
+                seller_email=seller_email,
+            )
+            return scout.report(listing_id)
 
     @server.tool()
     def shortlist() -> list[dict[str, Any]]:
@@ -64,12 +77,14 @@ def build(scout: Scout) -> MCPServer:
     @server.tool()
     def report(listing_id: int) -> dict[str, Any]:
         """Value range, comparable sales, price history and open questions for one listing."""
-        return scout.report(listing_id)
+        with _explained():
+            return scout.report(listing_id)
 
     @server.tool()
     def advise(listing_id: int) -> dict[str, Any]:
         """The recommended next move and, if there is one, the only offer allowed now."""
-        advice = scout.advise(listing_id)
+        with _explained():
+            advice = scout.advise(listing_id)
         return {"action": advice.action, "offer": advice.offer, "reason": advice.reason}
 
     @server.tool()
@@ -79,7 +94,8 @@ def build(scout: Scout) -> MCPServer:
         To make an offer, set offer_pln to the figure from `advise` and state it in the body.
         The only other amounts allowed are the seller's own prices.
         """
-        message_id = scout.draft(listing_id, body, offer_pln)
+        with _explained():
+            message_id = scout.draft(listing_id, body, offer_pln)
         return {"draft_id": message_id, "next": f"Buyer runs: plot-scout approve {message_id}"}
 
     @server.tool()
@@ -87,7 +103,8 @@ def build(scout: Scout) -> MCPServer:
         listing_id: int, body: str, counter_offer_pln: int | None = None
     ) -> dict[str, Any]:
         """Save what the seller answered, with their new price if they named one."""
-        scout.record_reply(listing_id, body, counter_offer_pln)
+        with _explained():
+            scout.record_reply(listing_id, body, counter_offer_pln)
         return advise(listing_id)
 
     @server.tool()

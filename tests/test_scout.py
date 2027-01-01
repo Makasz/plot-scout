@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import pytest
 from helpers import PARCEL, TODAY, fake_services, row, sale, scout_with
+from mcp.server.mcpserver.exceptions import ToolError
 
 from plot_scout import cli
 from plot_scout.agent import build
@@ -196,6 +197,13 @@ def test_agent_has_no_tool_to_approve_or_send():
         "record_reply",
         "conversation",
     }
+
+
+def test_agent_is_told_why_a_draft_was_refused():
+    scout = scout_with(SALES)
+    plot = listing(scout)
+    with pytest.raises(ToolError, match="other amounts"):
+        call(scout, "draft_message", listing_id=plot, body="Dam 350 tys. zł")
 
 
 def test_agent_never_sees_the_budget():

@@ -89,7 +89,10 @@ def _collection(content: str, matched: object) -> bytes:
 
 
 def fake_services(rows: list[Row], hidden: int = 0) -> Callable[[str], bytes]:
-    """Serves `rows` for every county, and counts `hidden` more that it never returns."""
+    """Serves `rows` for every county, with `hidden` more that are counted but never returned.
+
+    As in the real service, hidden rows use up places in a page unless they are filtered out.
+    """
 
     def fetch(url: str) -> bytes:
         query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
@@ -104,7 +107,8 @@ def fake_services(rows: list[Row], hidden: int = 0) -> Callable[[str], bytes]:
         if query.get("resultType") == "hits":
             return _collection("", len(rows) + (0 if mapped_only else hidden))
         start, count = int(query["startIndex"]), int(query["count"])
-        return register_xml(rows[start : start + count])
+        slots: list[Row | None] = list(rows) if mapped_only else [*[None] * hidden, *rows]
+        return register_xml([r for r in slots[start : start + count] if r is not None])
 
     return fetch
 
