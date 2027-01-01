@@ -106,8 +106,9 @@ def download(county: str, since: date, fetch: Fetch = http_get) -> Download:
     registered, mapped = count(mapped_only=False), count(mapped_only=True)
     rows: dict[int, Row] = {}
     for start in range(0, mapped, PAGE):
-        # Without an explicit order, pages come back short and look like the last one.
-        url = page_url(county, since, count=PAGE, startIndex=start, sortBy="gid")
+        # Unless they are filtered out, hidden rows use up places in a page: it comes back
+        # short, and looks like the last one.
+        url = page_url(county, since, mapped_only=True, count=PAGE, startIndex=start, sortBy="gid")
         rows.update((row.gid, row) for row in _full_page(url, min(PAGE, mapped - start), fetch))
     if len(rows) != mapped:
         raise IncompleteDownload(f"expected {mapped} rows for {county}, received {len(rows)}")
@@ -115,7 +116,7 @@ def download(county: str, since: date, fetch: Fetch = http_get) -> Download:
 
 
 def _full_page(url: str, expected: int, fetch: Fetch) -> list[Row]:
-    """The service sometimes answers with an error document or a partial page. Ask again."""
+    """Fetch a page and check its length, asking again if the service fell short."""
     received = 0
     for _ in range(ATTEMPTS):
         page = parse(fetch(url))
