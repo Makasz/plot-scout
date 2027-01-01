@@ -2,7 +2,7 @@
 
 Helps a private buyer find, value and negotiate a building plot around Poznań. It works from what buyers actually paid, and it gives an AI agent the tools to do the legwork without letting it spend money or speak for you.
 
-- **Data.** Every sale in Poland's public Property Price Register for Poznań and the surrounding county, cleaned into comparable land sales.
+- **Data.** Sales from Poland's public Property Price Register for Poznań and the surrounding county, cleaned into comparable land sales.
 - **Value.** A price range for a plot, with the sales behind it and a measured error.
 - **Agent.** An [MCP](https://modelcontextprotocol.io) server for Claude Code, Codex, Cursor or another client. It tracks listings and price cuts, ranks them, drafts messages in Polish and advises on the next offer.
 - **You.** Nothing reaches a seller until you approve it.
