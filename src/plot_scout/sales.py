@@ -30,9 +30,13 @@ class Sale:
     price: float
     area_m2: float
     zone: str
-    commune: str
+    parcel_ids: tuple[str, ...]
     x: float
     y: float
+
+    @property
+    def commune(self) -> str:
+        return self.parcel_ids[0].split(".")[0]
 
     @property
     def price_m2(self) -> float:
@@ -101,7 +105,7 @@ def _sale(parts: list[Row], today: date) -> Sale | str:
         price=first.total_price,
         area_m2=area_ha * 10_000,
         zone=zones.pop(),
-        commune=plots[0].parcel_id.split(".")[0],
+        parcel_ids=tuple(sorted(land)),
         x=sum(p.x * p.area_ha for p in plots) / area_ha,
         y=sum(p.y * p.area_ha for p in plots) / area_ha,
     )

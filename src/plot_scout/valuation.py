@@ -34,9 +34,11 @@ class Comparable:
 
 @dataclass(frozen=True, slots=True)
 class Estimate:
-    low: float
+    low: float  # 5th percentile of comparable prices, scaled to this plot
+    fair_low: float  # 25th
     middle: float
-    high: float
+    fair_high: float  # 75th
+    high: float  # 95th
     comparables: tuple[Comparable, ...]
 
 
@@ -61,8 +63,10 @@ def estimate(plot: Plot, sales: Iterable[Sale], as_of: date) -> Estimate | None:
     if len(nearby) < MIN_COMPARABLES:
         return None
     best = sorted(nearby, key=lambda c: -c.weight)[:NEIGHBOURS]
-    low, middle, high = (_quantile(best, q) * plot.area_m2 for q in (0.1, 0.5, 0.9))
-    return Estimate(low, middle, high, tuple(best))
+    low, fair_low, middle, fair_high, high = (
+        _quantile(best, q) * plot.area_m2 for q in (0.05, 0.25, 0.5, 0.75, 0.95)
+    )
+    return Estimate(low, fair_low, middle, fair_high, high, tuple(best))
 
 
 def _quantile(comparables: Sequence[Comparable], q: float) -> float:
@@ -87,11 +91,11 @@ class Accuracy:
     baseline_error: float  # median price per m² in the same commune and zone
 
 
-def backtest(sales: Sequence[Sale], since: date, zone: str) -> Accuracy:
-    """Value each sale since a date using only earlier ones, then compare with its price."""
+def backtest(sales: Sequence[Sale], start: date, end: date, zone: str) -> Accuracy:
+    """Value each sale in [start, end) using only earlier ones, then compare with its price."""
     errors, baseline, inside, skipped = [], [], 0, 0
     for actual in sales:
-        if actual.sold_on < since or actual.zone != zone:
+        if not start <= actual.sold_on < end or actual.zone != zone:
             continue
         plot = Plot(actual.x, actual.y, actual.area_m2, zone)
         result = estimate(plot, sales, actual.sold_on)
